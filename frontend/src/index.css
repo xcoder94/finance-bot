@@ -442,6 +442,7 @@ body {
 
 .home-figures-card__stats {
   display: flex;
+  touch-action: pan-y;
   margin-top: 12px;
   border-top: 1px solid var(--sep);
 }
@@ -4856,4 +4857,19 @@ a.tabbar-link:active {
 .home-figures-card__stat--button:focus-visible {
   outline: none;
   box-shadow: inset 0 0 0 3px var(--acc);
+}
+
+/* Home: swipe on Income/Expense changes the month; the numbers slide in. */
+@keyframes home-swipe-in-next { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
+@keyframes home-swipe-in-prev { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: none; } }
+.home-figures-card__stats--swipe-next-0 .home-figures-card__stat-value,
+.home-figures-card__stats--swipe-next-1 .home-figures-card__stat-value { animation: home-swipe-in-next 0.2s ease-out; }
+.home-figures-card__stats--swipe-prev-0 .home-figures-card__stat-value,
+.home-figures-card__stats--swipe-prev-1 .home-figures-card__stat-value { animation: home-swipe-in-prev 0.2s ease-out; }
+.home-figures-card__stats--swipe-next-1 .home-figures-card__stat-value { animation-name: home-swipe-in-next-b; }
+.home-figures-card__stats--swipe-prev-1 .home-figures-card__stat-value { animation-name: home-swipe-in-prev-b; }
+@keyframes home-swipe-in-next-b { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
+@keyframes home-swipe-in-prev-b { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .home-figures-card__stats .home-figures-card__stat-value { animation: none !important; }
 }

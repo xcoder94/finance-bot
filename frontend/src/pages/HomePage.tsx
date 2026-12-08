@@ -1,6 +1,20 @@
 import { MonthArrow } from '../components/MonthArrow'
+import {
+  classifyHomeSwipe,
+  isEdgeStart,
+  shouldSuppressClick,
+} from '../utils/homeMonthSwipe'
+import { haptic } from '../telegram/haptic'
 import { openHistoryFromHome, openTrendFromHome } from '../utils/historyEntry'
-import { useCallback, useEffect, useLayoutEffect, useState } from 'react'
+import {
+  type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 
@@ -209,6 +223,44 @@ export function HomePage() {
     () => peekHomeMonth() ?? currentMonthInTashkent(),
   )
   const primaryCurrency = PRIMARY_CURRENCY
+  const swipeStart = useRef<{ x: number; y: number; id: number } | null>(null)
+  const lastSwipeAt = useRef<number | null>(null)
+  const [swipeAnim, setSwipeAnim] = useState<{ dir: -1 | 1; n: number } | null>(null)
+
+  const onStatsPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    lastSwipeAt.current = null
+    swipeStart.current = isEdgeStart(event.clientX, window.innerWidth)
+      ? null
+      : { x: event.clientX, y: event.clientY, id: event.pointerId }
+  }
+  const onStatsPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const start = swipeStart.current
+    if (!start || start.id !== event.pointerId) return
+    const dir = classifyHomeSwipe(event.clientX - start.x, event.clientY - start.y)
+    if (dir === null) return
+    swipeStart.current = null
+    lastSwipeAt.current = Date.now()
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId)
+    } catch {
+      // capture is optional
+    }
+    haptic.light()
+    setSwipeAnim((prev) => ({ dir, n: (prev?.n ?? 0) + 1 }))
+    setSelectedMonth((current) => shiftHomeMonth(current, dir))
+  }
+  const onStatsPointerEnd = () => {
+    swipeStart.current = null
+  }
+  const onStatsClickCapture = (event: ReactMouseEvent<HTMLDivElement>) => {
+    if (shouldSuppressClick(lastSwipeAt.current, Date.now())) {
+      event.preventDefault()
+      event.stopPropagation()
+    }
+  }
+  const swipeClass = swipeAnim
+    ? ` home-figures-card__stats--swipe-${swipeAnim.dir === 1 ? 'next' : 'prev'}-${swipeAnim.n % 2}`
+    : ''
 
   const { year, month } = selectedMonth
   const monthKey = `${year}-${month}`
@@ -463,7 +515,14 @@ export function HomePage() {
               </div>
             ) : null}
             {walletsError ? <BlockError onRetry={walletsFetch.retry} /> : null}
-            <div className="home-figures-card__stats">
+            <div
+              className={`home-figures-card__stats${swipeClass}`}
+              onPointerDown={onStatsPointerDown}
+              onPointerMove={onStatsPointerMove}
+              onPointerUp={onStatsPointerEnd}
+              onPointerCancel={onStatsPointerEnd}
+              onClickCapture={onStatsClickCapture}
+            >
               <button
                 type="button"
                 className="home-figures-card__stat home-figures-card__stat--button"
