@@ -82,33 +82,41 @@ describe('HomePage', () => {
     seed({ total_count: 0 })
     const html = renderHome()
     expect(html).toContain('Октябрь 2026')
-    expect(html).toContain('Итог месяца · окт')
-    expect(html).toContain('3 450 000 сум')
+    expect(html).toContain('Остаток')
+    expect(html).toContain('Доход · октябрь')
+    expect(html).toContain('Расход · октябрь')
     expect(html).not.toContain('home-fail')
   })
 
-  it('balance card is income minus expense of the month, not the wallet balance (B1)', () => {
-    seed({ total_count: 0 })
-    const html = renderHome()
-    const card = html.slice(html.indexOf('home-figures-card__balance'))
-    expect(card.slice(0, 120)).toContain('3 450 000 сум')
-    expect(html).not.toContain('13 550 000')
-    expect(html).not.toContain('UZS')
-  })
-
-  it('U5.2: wallets line shows the shared UZS wallets sum and is the only button to /wallets', () => {
+  it('hero is the shared UZS wallets sum with the shared USD total small under it (not the month result)', () => {
     seed({ total_count: 0 })
     const html = renderHome().replace(/\u00a0/g, ' ')
-    expect(html).toContain('Деньги в кошельках: 12 400 000 сум')
-    const m = html.match(/<button[^>]*home-figures-card__wallets[^>]*>/)
+    const card = html.slice(html.indexOf('home-figures-card__balance'))
+    expect(card.slice(0, 120)).toContain('12 400 000 сум')
+    expect(html).toContain('home-figures-card__usd')
+    expect(html).toContain('+ $999')
+    expect(html).not.toContain('Итог месяца')
+  })
+
+  it('hero ignores the month of the bar', () => {
+    seed({ total_count: 0 })
+    rememberHomeMonth({ year: 2026, month: 8 })
+    try {
+      expect(renderHome().replace(/\u00a0/g, ' ')).toContain('12 400 000 сум')
+    } finally {
+      forgetHomeMonth()
+    }
+  })
+
+  it('Income and Expense are buttons with an aria-label; bottom line has no number and opens /wallets', () => {
+    seed({ total_count: 0 })
+    const html = renderHome().replace(/\u00a0/g, ' ')
+    expect(html).toMatch(/<button[^>]*home-figures-card__stat--button[^>]*aria-label="Доход: динамика за 12 месяцев"/)
+    expect(html).toMatch(/<button[^>]*home-figures-card__stat--button[^>]*aria-label="Расход: динамика за 12 месяцев"/)
+    const m = html.match(/<button[^>]*home-figures-card__wallets[^>]*>([^<]*)/)
     expect(m).not.toBeNull()
-    expect(m![0]).toContain('type="button"')
-    expect(html).not.toMatch(/<button[^>]*class="home-figures-card /)
-    const card = html.slice(html.indexOf('home-figures-card'))
-    expect(card).toContain('Итог месяца · окт')
-    expect(card).toContain('3 450 000 сум')
-    expect(card).toContain('Доход')
-    expect(card).toContain('Расход')
+    expect(m![1]).toBe('Остатки по кошелькам')
+    expect(html).toContain('8 950 000 сум')
   })
 
   it('keeps the month picked before opening /wallets when Home mounts again', () => {
@@ -122,12 +130,12 @@ describe('HomePage', () => {
     expect(renderHome()).toContain('Октябрь 2026')
   })
 
-  it('U5.1: the word Остаток is gone from Home, Итог месяца is there', () => {
+  it('per-day figure = shared wallets balance / days left (14 days of October from the 18th)', () => {
     seed({ total_count: 0 })
-    const html = renderHome()
-    expect(html).not.toContain('Остаток')
-    expect(html).not.toContain('Осталось до конца месяца')
-    expect(html).toContain('Итог месяца')
+    const html = renderHome().replace(/\u00a0/g, ' ')
+    // 12 400 000 / 14 = 885 714 -> 885 700
+    expect(html).toContain('885 700')
+    expect(html).toContain('остаток на кошельках ÷ 14 дн.')
   })
 
   it('U5.3: expenses without income show the hint; with income it is hidden', () => {

@@ -31,9 +31,10 @@ export function opsCountLabel(count: number, month: number): string {
   return t('home.opsCount', { count, monthShort: monthShortLabel(month) })
 }
 
-export function balanceMonthLabel(month: number): string {
+/** «Доход · декабрь»: label of an Income/Expense block of the month figures row. */
+export function statMonthLabel(label: string, month: number): string {
   assertMonth(month)
-  return t('home.balanceMonth', { month: monthShortLabel(month) })
+  return `${label} · ${t(`months.long.${month}`).toLocaleLowerCase('ru')}`
 }
 
 export function formatMonthTitle(year: number, month: number): string {

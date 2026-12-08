@@ -64,16 +64,22 @@ describe('HomeLeftBlock amounts use NBSP digit groups', () => {
   })
 })
 
-describe('HomeLeftBlock without income (dev-fix5)', () => {
-  it('shows a dash and the add-income hint instead of a sum', () => {
-    const html = renderToStaticMarkup(
+describe('HomeLeftBlock without a figure', () => {
+  const render = (props: { future?: boolean }) =>
+    renderToStaticMarkup(
       <I18nextProvider i18n={make('ru')}>
-        <HomeLeftBlock perDay={null} days={14} noIncome />
+        <HomeLeftBlock perDay={null} days={null} {...props} />
       </I18nextProvider>,
     )
-    expect(html).toContain('Добавьте доход, чтобы посчитать')
-    expect(html).not.toContain('месяц завершён')
+  it('past month: dash and «месяц завершён»', () => {
+    const html = render({})
+    expect(html).toContain('месяц завершён')
     expect(html).toContain('—')
+  })
+  it('future month: dash and the current-month-only hint', () => {
+    const html = render({ future: true })
+    expect(html).toContain('Считается для текущего месяца')
+    expect(html).not.toContain('месяц завершён')
   })
 })
 

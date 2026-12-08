@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import i18n from '../i18n'
 import {
-  balanceMonthLabel,
+  statMonthLabel,
   currentMonthInTashkent,
   emptyMonthTitle,
   formatMonthTitle,
@@ -46,7 +46,7 @@ describe('month titles and empty-month phrase', () => {
     await i18n.changeLanguage('uz')
     expect(emptyMonthTitle(8)).toBe("Avgustda operatsiyalar yo'q")
     expect(formatMonthTitle(2026, 8)).toBe('2026-yil avgust')
-    expect(balanceMonthLabel(10)).toBe('Oy yakuni · okt')
+    expect(statMonthLabel('Daromad', 12)).toBe('Daromad · dekabr')
     expect(opsCountLabel(0, 8)).toBe("operatsiyalar yo'q")
   })
 })
@@ -73,9 +73,10 @@ describe('opsCountLabel', () => {
   })
 })
 
-describe('balanceMonthLabel', () => {
-  it('formats balance label with short month', () => {
-    expect(balanceMonthLabel(8)).toBe('Итог месяца · август')
+describe('statMonthLabel', () => {
+  it('Income/Expense label with the long lower-case month', () => {
+    expect(statMonthLabel('Доход', 12)).toBe('Доход · декабрь')
+    expect(statMonthLabel('Расход', 11)).toBe('Расход · ноябрь')
   })
 })
 

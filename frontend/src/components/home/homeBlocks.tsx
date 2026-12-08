@@ -47,28 +47,28 @@ function SumAmount({ id, value, negative }: { id: string; value: number; negativ
 export function HomeLeftBlock({
   perDay,
   days,
-  noIncome = false,
+  future = false,
 }: {
   perDay: number | null
   days: number | null
-  noIncome?: boolean
+  future?: boolean
 }) {
   const { t } = useTranslation()
   return (
     <div className="home-left">
       <div className="home-left__plate">
         <div className="home-left__label">{t('home.leftPerDay')}</div>
-        {perDay === null || noIncome ? (
+        {perDay === null ? (
           <div className="home-left__value">—</div>
         ) : (
           <SumAmount id="home-per-day" value={perDay} negative={perDay < 0} />
         )}
         <div className="home-left__hint">
-          {noIncome
-            ? t('home.leftPerDayNoIncome')
-            : perDay === null || days === null
-              ? t('home.leftPerDayDone')
-              : t('home.leftPerDayHint', { days })}
+          {perDay === null || days === null
+            ? future
+              ? t('home.leftPerDayFuture')
+              : t('home.leftPerDayDone')
+            : t('home.leftPerDayHint', { days })}
         </div>
       </div>
     </div>

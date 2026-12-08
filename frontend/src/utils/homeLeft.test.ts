@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { daysLeftInMonth, perDayAllowance, remainingFromSummary } from './homeLeft'
+import { daysLeftInMonth, isFutureMonth, perDayAllowance } from './homeLeft'
 
 const oct = { year: 2026, month: 10 }
 
@@ -67,30 +67,12 @@ describe('perDayAllowance', () => {
   })
 })
 
-describe('remainingFromSummary', () => {
-  it('income - expense of UZS, ignoring net_change (transfers)', () => {
-    const summary = {
-      by_currency: [
-        { currency: 'UZS', income: 500, expense: 120, net_change: 9999 },
-      ],
-    }
-    expect(remainingFromSummary(summary as never)).toBe(380)
-  })
-
-  it('no UZS row -> 0', () => {
-    expect(remainingFromSummary({ by_currency: [] } as never)).toBe(0)
-  })
-})
-
-import { monthHasIncome } from './homeLeft'
-
-describe('monthHasIncome (no income -> no daily allowance)', () => {
-  const sum = (rows: Array<{ currency: string; income: number; expense: number }>) =>
-    ({ by_currency: rows } as never)
-  it('true only when the UZS row has income > 0', () => {
-    expect(monthHasIncome(sum([{ currency: 'UZS', income: 5000000, expense: 100 }]))).toBe(true)
-    expect(monthHasIncome(sum([{ currency: 'UZS', income: 0, expense: 100 }]))).toBe(false)
-    expect(monthHasIncome(sum([]))).toBe(false)
-    expect(monthHasIncome(sum([{ currency: 'USD', income: 10, expense: 0 }]))).toBe(false)
+describe('isFutureMonth', () => {
+  const now = new Date('2026-10-18T12:00:00+05:00')
+  it('only a month after the current Tashkent month', () => {
+    expect(isFutureMonth(now, { year: 2026, month: 11 })).toBe(true)
+    expect(isFutureMonth(now, { year: 2027, month: 1 })).toBe(true)
+    expect(isFutureMonth(now, { year: 2026, month: 10 })).toBe(false)
+    expect(isFutureMonth(now, { year: 2026, month: 9 })).toBe(false)
   })
 })

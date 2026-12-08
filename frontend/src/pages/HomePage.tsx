@@ -1,5 +1,5 @@
 import { MonthArrow } from '../components/MonthArrow'
-import { openHistoryFromHome } from '../utils/historyEntry'
+import { openHistoryFromHome, openTrendFromHome } from '../utils/historyEntry'
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
@@ -14,7 +14,7 @@ import {
   HomeOnboardingCard,
 } from '../components/home/homeBlocks'
 import { fetchWallets } from '../api/transactions'
-import { sharedUzsWalletsTotal } from '../utils/homeWallets'
+import { sharedUsdWalletsTotal, sharedUzsWalletsTotal } from '../utils/homeWallets'
 import { fetchOnboarding, type OnboardingState } from '../api/me'
 
 import {
@@ -39,7 +39,7 @@ import {
   peekPersonalWalletBalances,
 } from '../store/dataCacheStore'
 import { useFetchBlock } from '../hooks/useFetchBlock'
-import { daysLeftInMonth, monthHasIncome, perDayAllowance, remainingFromSummary } from '../utils/homeLeft'
+import { daysLeftInMonth, isFutureMonth, perDayAllowance } from '../utils/homeLeft'
 import {
   loadDismissedAt,
   readDismissedAtSync,
@@ -68,7 +68,7 @@ import {
 } from '../utils/getDisplayName'
 import { forgetHomeMonth, openWalletsFromHome, peekHomeMonth } from '../utils/homeMonthMemory'
 import {
-  balanceMonthLabel,
+  statMonthLabel,
   currentMonthInTashkent,
   emptyMonthTitle,
   formatMonthTitle,
@@ -300,11 +300,16 @@ export function HomePage() {
   const { income, expense } = summaryData
     ? getSummaryForCurrency(summaryData, primaryCurrency)
     : { income: 0, expense: 0 }
-  const remaining = summaryData ? remainingFromSummary(summaryData) : 0
-  const daysLeft = daysLeftInMonth(new Date(), selectedMonth)
-  const perDay = perDayAllowance(remaining, daysLeft)
-  const walletsTotal =
-    walletsFetch.state.status === 'success' ? sharedUzsWalletsTotal(walletsFetch.state.data) : null
+  // Hero = money in the shared wallets now; it does not depend on the month of the bar.
+  const walletsData = walletsFetch.state.status === 'success' ? walletsFetch.state.data : null
+  const walletsTotal = walletsData ? sharedUzsWalletsTotal(walletsData) : null
+  const walletsUsd = walletsData ? sharedUsdWalletsTotal(walletsData) : 0
+  const walletsLoading = walletsFetch.state.status === 'loading'
+  const walletsError = walletsFetch.state.status === 'error'
+  const now = new Date()
+  const futureMonth = isFutureMonth(now, selectedMonth)
+  const daysLeft = futureMonth ? null : daysLeftInMonth(now, selectedMonth)
+  const perDay = walletsTotal === null ? null : perDayAllowance(walletsTotal, daysLeft)
   const showNoIncomeHint = !!summaryData && expense > 0 && income === 0
   const onboardingState =
     onboardingFetch.state.status === 'success' ? onboardingFetch.state.data : null
@@ -343,9 +348,8 @@ export function HomePage() {
 
   const summaryLoading = summaryFetch.state.status === 'loading'
   const summaryUnavailable = summaryFetch.state.status === 'error'
-  // Owner decision 13: month income - expense, same figure as the «Осталось» plate.
   const balanceText =
-    summaryUnavailable || summaryLoading ? '—' : formatCurrency(remaining, primaryCurrency)
+    walletsTotal === null ? '—' : formatCurrency(walletsTotal, primaryCurrency)
   const personalSummaryLoading = personalSummaryFetch.state.status === 'loading'
   const personalSummaryUnavailable = personalSummaryFetch.state.status === 'error'
   const personalBalancesLoading = personalBalancesFetch.state.status === 'loading'
@@ -441,24 +445,34 @@ export function HomePage() {
           {anyBlockFailed ? null : (
           <>
           <div className="home-figures-card">
-            <div className="home-figures-card__label">{balanceMonthLabel(month)}</div>
+            <div className="home-figures-card__label">{t('home.balance')}</div>
             <div className={`home-figures-card__balance${balanceSizeClass(balanceText)}`}>
-              {summaryUnavailable || summaryLoading ? (
+              {walletsTotal === null ? (
                 balanceText
               ) : (
                 <CountUp
                   id="home-balance"
-                  value={remaining}
+                  value={walletsTotal}
                   format={(n) => formatCurrency(n, primaryCurrency)}
                 />
               )}
             </div>
-            {showNoIncomeHint ? (
-              <div className="home-figures-card__hint">{t('home.noIncomeHint')}</div>
+            {walletsUsd !== 0 ? (
+              <div className="home-figures-card__usd">
+                + {formatCurrency(walletsUsd, 'USD')}
+              </div>
             ) : null}
+            {walletsError ? <BlockError onRetry={walletsFetch.retry} /> : null}
             <div className="home-figures-card__stats">
-              <div className="home-figures-card__stat">
-                <div className="home-figures-card__stat-label">{t('home.income')}</div>
+              <button
+                type="button"
+                className="home-figures-card__stat home-figures-card__stat--button"
+                aria-label={t('home.statOpenTrend', { label: t('home.income') })}
+                onClick={() => openTrendFromHome({ year, month }, navigate)}
+              >
+                <div className="home-figures-card__stat-label">
+                  {statMonthLabel(t('home.income'), month)}
+                </div>
                 <div
                   className={`home-figures-card__stat-value home-figures-card__stat-value--income${statSizeClass(formatCurrency(income, primaryCurrency))}`}
                 >
@@ -472,10 +486,17 @@ export function HomePage() {
                     />
                   )}
                 </div>
-              </div>
+              </button>
               <div className="home-figures-card__stat-divider" aria-hidden="true" />
-              <div className="home-figures-card__stat">
-                <div className="home-figures-card__stat-label">{t('home.expense')}</div>
+              <button
+                type="button"
+                className="home-figures-card__stat home-figures-card__stat--button"
+                aria-label={t('home.statOpenTrend', { label: t('home.expense') })}
+                onClick={() => openTrendFromHome({ year, month }, navigate)}
+              >
+                <div className="home-figures-card__stat-label">
+                  {statMonthLabel(t('home.expense'), month)}
+                </div>
                 <div
                   className={`home-figures-card__stat-value home-figures-card__stat-value--expense${statSizeClass(formatCurrency(expense, primaryCurrency))}`}
                 >
@@ -489,27 +510,28 @@ export function HomePage() {
                     />
                   )}
                 </div>
-              </div>
-            </div>
-            {walletsTotal !== null ? (
-              <button
-                type="button"
-                className="home-figures-card__wallets"
-                onClick={() => openWalletsFromHome(selectedMonth, (path) => navigate(path))}
-              >
-                {t('home.walletsLine', { sum: formatCurrency(walletsTotal, primaryCurrency) })}
-                <span aria-hidden="true"> ›</span>
               </button>
+            </div>
+            {showNoIncomeHint ? (
+              <div className="home-figures-card__hint">{t('home.noIncomeHint')}</div>
             ) : null}
+            <button
+              type="button"
+              className="home-figures-card__wallets"
+              onClick={() => openWalletsFromHome(selectedMonth, (path) => navigate(path))}
+            >
+              {t('home.walletsLine')}
+              <span aria-hidden="true"> ›</span>
+            </button>
           </div>
 
-          {summaryLoading ? (
+          {walletsLoading ? (
             <HomeLeftSkeleton />
           ) : (
             <HomeLeftBlock
               perDay={perDay}
               days={daysLeft}
-              noIncome={!!summaryData && !monthHasIncome(summaryData)}
+              future={futureMonth}
             />
           )}
 

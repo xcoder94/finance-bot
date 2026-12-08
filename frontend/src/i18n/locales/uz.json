@@ -226,9 +226,9 @@
     "personalSubtitle": "{{name}} · umumiy byudjetdan tashqarida",
     "unitSum": "so'm",
     "leftPerDay": "Kuniga sarflash mumkin",
-    "leftPerDayHint": "qoldiq ÷ {{days}} kun",
+    "leftPerDayHint": "hamyonlardagi qoldiq ÷ {{days}} kun",
     "leftPerDayDone": "oy yakunlangan",
-    "leftPerDayNoIncome": "Hisoblash uchun daromad qo'shing",
+    "leftPerDayFuture": "Joriy oy uchun hisoblanadi",
     "failHint": "Aloqani tekshirib, qayta urinib ko'ring.",
     "onboarding": {
       "title": "Birinchi byudjetgacha 3 qadam",
@@ -240,9 +240,9 @@
       "close": "Yopish"
     },
     "emptyMonth": "{{month}} operatsiyalar yo'q",
-    "balanceMonth": "Oy yakuni · {{month}}",
+    "statOpenTrend": "{{label}}: 12 oylik dinamika",
     "noIncomeHint": "Daromadni yozing — masalan, «maosh 8 mln»",
-    "walletsLine": "Hamyonlardagi pul: {{sum}}"
+    "walletsLine": "Hamyonlar bo'yicha qoldiq"
   },
   "addIncome": {
     "title": "Daromad qo'shish"
@@ -578,7 +578,7 @@
     "total": "Hamyonlardagi jami",
     "shared": "Umumiy",
     "personal": "Shaxsiy",
-    "hint": "Bu hozir hamyonlardagi pul. Bosh sahifadagi «Oy yakuni» oylik daromad minus xarajatni ko'rsatadi.",
+    "hint": "Bu hozir hamyonlardagi pul. Bosh sahifada — faqat umumiy hamyonlar.",
     "empty": "Hozircha hamyonlar yo'q",
     "balanceNow": "Hozir hamyonda",
     "opsEmptyHint": "Boshqa oyni tanlang."

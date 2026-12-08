@@ -1,4 +1,3 @@
-import type { SummaryResponse } from '../api/home'
 import type { HomeMonth } from './homeMonth'
 
 const TASHKENT_TZ = 'Asia/Tashkent'
@@ -46,14 +45,8 @@ export function perDayAllowance(remaining: number, days: number | null): number 
   return raw < 0 && rounded > 0 ? -rounded : rounded
 }
 
-/** income - expense of the UZS row (net_change includes transfers and must not be used). */
-export function remainingFromSummary(summary: SummaryResponse): number {
-  const row = summary.by_currency.find((entry) => entry.currency === 'UZS')
-  return row ? row.income - row.expense : 0
-}
-
-/** The month has UZS income; without it «можно тратить в день» is meaningless (dev-fix5). */
-export function monthHasIncome(summary: SummaryResponse): boolean {
-  const row = summary.by_currency.find((entry) => entry.currency === 'UZS')
-  return !!row && row.income > 0
+/** Selected month is after the current Tashkent month (no daily allowance: the balance is for today). */
+export function isFutureMonth(now: Date, selected: HomeMonth): boolean {
+  const today = tashkentToday(now)
+  return selected.year * 12 + selected.month > today.year * 12 + today.month
 }

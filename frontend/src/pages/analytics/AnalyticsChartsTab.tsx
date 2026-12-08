@@ -1,5 +1,6 @@
 import { sumUnit } from '../../utils/currencyUnit'
-import { useCallback, useMemo } from 'react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { consumeAnalyticsScroll } from '../../utils/analyticsScrollTarget'
 import { Text } from '@telegram-apps/telegram-ui'
 import { useTranslation } from 'react-i18next'
 
@@ -483,6 +484,34 @@ export function AnalyticsChartsTab() {
     personalFetch.state.status === 'success' &&
     personalFetch.state.data.by_currency.some((row) => row.expense > 0 || row.income > 0)
 
+  const trendRef = useRef<HTMLElement | null>(null)
+  const trendMounted = !coreLoading && !coreError
+  useEffect(() => {
+    if (!trendMounted || !trendRef.current) return
+    if (consumeAnalyticsScroll('trend')) {
+      trendRef.current.scrollIntoView({ block: 'start' })
+    }
+  }, [trendMounted])
+
+  const trendSection = (
+    <section id="analytics-trend" ref={trendRef} className="analytics-charts-block">
+      {trendFetch.state.status === 'error' ? (
+        <BlockError onRetry={trendFetch.retry} />
+      ) : trendFetch.state.status === 'loading' ? (
+        <BlockSkeleton height={150} />
+      ) : (
+        <TrendChart
+          rows={trendRows}
+          incomeLabel={t('home.income')}
+          expenseLabel={t('home.expense')}
+          title={t('analytics.trendTitle')}
+          unit={trendAxisCaption(trendScale, currency)}
+          yAxisTickFormatter={(value) => formatTrendAxisTick(value, trendScale)}
+        />
+      )}
+    </section>
+  )
+
   if (coreLoading) {
     return <ChartsSkeleton />
   }
@@ -505,7 +534,12 @@ export function AnalyticsChartsTab() {
   }
 
   if (chartsEmpty) {
-    return <ChartsEmptyCard monthLabel={emptyMonthLabel} personalOnly={personalOnly} />
+    return (
+      <>
+        <ChartsEmptyCard monthLabel={emptyMonthLabel} personalOnly={personalOnly} />
+        {trendSection}
+      </>
+    )
   }
 
   const hasOtherSlice = donutSlices.some((slice) => slice.key === 'other')
@@ -660,22 +694,7 @@ export function AnalyticsChartsTab() {
         </section>
       ) : null}
 
-      <section className="analytics-charts-block">
-        {trendFetch.state.status === 'error' ? (
-          <BlockError onRetry={trendFetch.retry} />
-        ) : trendFetch.state.status === 'loading' ? (
-          <BlockSkeleton height={150} />
-        ) : (
-          <TrendChart
-            rows={trendRows}
-            incomeLabel={t('home.income')}
-            expenseLabel={t('home.expense')}
-            title={t('analytics.trendTitle')}
-            unit={trendAxisCaption(trendScale, currency)}
-            yAxisTickFormatter={(value) => formatTrendAxisTick(value, trendScale)}
-          />
-        )}
-      </section>
+      {trendSection}
 
       <div className="analytics-charts-tiles">
         <div className="analytics-charts-tile">
