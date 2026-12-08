@@ -1,6 +1,11 @@
 import { sumUnit } from '../../utils/currencyUnit'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
-import { consumeAnalyticsScroll } from '../../utils/analyticsScrollTarget'
+import {
+  cancelAnalyticsScrollClear,
+  consumeAnalyticsScroll,
+  scheduleAnalyticsScrollClear,
+  trendScrollReady,
+} from '../../utils/analyticsScrollTarget'
 import { Text } from '@telegram-apps/telegram-ui'
 import { useTranslation } from 'react-i18next'
 
@@ -486,12 +491,18 @@ export function AnalyticsChartsTab() {
 
   const trendRef = useRef<HTMLElement | null>(null)
   const trendMounted = !coreLoading && !coreError
+  const trendStatus = trendFetch.state.status
+  const trendReady = trendScrollReady(trendMounted, trendStatus)
   useEffect(() => {
-    if (!trendMounted || !trendRef.current) return
+    if (!trendReady || !trendRef.current) return
     if (consumeAnalyticsScroll('trend')) {
       trendRef.current.scrollIntoView({ block: 'start' })
     }
-  }, [trendMounted])
+  }, [trendReady])
+  useEffect(() => {
+    cancelAnalyticsScrollClear()
+    return () => scheduleAnalyticsScrollClear()
+  }, [])
 
   const trendSection = (
     <section id="analytics-trend" ref={trendRef} className="analytics-charts-block">

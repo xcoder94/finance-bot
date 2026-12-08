@@ -53,6 +53,7 @@ import {
   peekPersonalWalletBalances,
 } from '../store/dataCacheStore'
 import { useFetchBlock } from '../hooks/useFetchBlock'
+import { formatUsdLine } from '../utils/homeUsdLine'
 import { daysLeftInMonth, isFutureMonth, perDayAllowance } from '../utils/homeLeft'
 import {
   loadDismissedAt,
@@ -511,7 +512,7 @@ export function HomePage() {
             </div>
             {walletsUsd !== 0 ? (
               <div className="home-figures-card__usd">
-                + {formatCurrency(walletsUsd, 'USD')}
+                {formatUsdLine(walletsUsd)}
               </div>
             ) : null}
             {walletsError ? <BlockError onRetry={walletsFetch.retry} /> : null}
@@ -591,6 +592,7 @@ export function HomePage() {
               perDay={perDay}
               days={daysLeft}
               future={futureMonth}
+              unavailable={walletsError}
             />
           )}
 

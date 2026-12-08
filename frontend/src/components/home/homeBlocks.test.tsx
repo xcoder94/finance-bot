@@ -65,7 +65,7 @@ describe('HomeLeftBlock amounts use NBSP digit groups', () => {
 })
 
 describe('HomeLeftBlock without a figure', () => {
-  const render = (props: { future?: boolean }) =>
+  const render = (props: { future?: boolean; unavailable?: boolean }) =>
     renderToStaticMarkup(
       <I18nextProvider i18n={make('ru')}>
         <HomeLeftBlock perDay={null} days={null} {...props} />
@@ -74,6 +74,12 @@ describe('HomeLeftBlock without a figure', () => {
   it('past month: dash and «месяц завершён»', () => {
     const html = render({})
     expect(html).toContain('месяц завершён')
+    expect(html).toContain('—')
+  })
+  it('wallets failed to load: dash, and no «месяц завершён» (nor any other hint)', () => {
+    const html = render({ unavailable: true })
+    expect(html).not.toContain('месяц завершён')
+    expect(html).not.toContain('Считается для текущего месяца')
     expect(html).toContain('—')
   })
   it('future month: dash and the current-month-only hint', () => {

@@ -48,10 +48,13 @@ export function HomeLeftBlock({
   perDay,
   days,
   future = false,
+  unavailable = false,
 }: {
   perDay: number | null
   days: number | null
   future?: boolean
+  /** Wallets failed to load: no figure and no «month ended» claim. */
+  unavailable?: boolean
 }) {
   const { t } = useTranslation()
   return (
@@ -64,7 +67,9 @@ export function HomeLeftBlock({
           <SumAmount id="home-per-day" value={perDay} negative={perDay < 0} />
         )}
         <div className="home-left__hint">
-          {perDay === null || days === null
+          {unavailable
+            ? null
+            : perDay === null || days === null
             ? future
               ? t('home.leftPerDayFuture')
               : t('home.leftPerDayDone')
